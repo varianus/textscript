@@ -1,0 +1,21 @@
+# Clean server logs: trim lines, drop DEBUG entries, tag errors, normalize timestamps
+SET removed = 0
+SET flagged = 0
+
+REPLACE_ALL "  ", " "
+
+FOREACH_LINE
+  TRIM_LINE
+  IF CUR_LINE = "" OR STARTS_WITH(CUR_LINE, "[DEBUG]") THEN
+    DELETE_LINE
+    SET removed = removed + 1
+  ELSEIF CONTAINS(CUR_LINE, "ERROR") THEN
+    LINE_START
+    INSERT "!! "
+    SET flagged = flagged + 1
+  ENDIF
+ENDFOREACH
+
+TOP
+PREPEND_LINE "=== SANITIZED LOG REPORT ==="
+PRINT "Removed lines: " + STR(removed) + ", Flagged errors: " + STR(flagged)

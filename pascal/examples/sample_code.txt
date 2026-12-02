@@ -1,0 +1,6 @@
+program Hello;
+begin
+	WriteLn('Hello from FreePascal');
+	if True then
+		WriteLn('Done');
+end.

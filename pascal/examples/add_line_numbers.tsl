@@ -1,0 +1,15 @@
+# Prefix every line with a zero-padded line number and normalize tabs to 2 spaces
+REPLACE_ALL "\t", "  "
+
+SET idx = 1
+FOREACH_LINE
+  LINE_START
+  IF idx < 10 THEN
+    INSERT "0" + STR(idx) + " | "
+  ELSE
+    INSERT STR(idx) + " | "
+  ENDIF
+  SET idx = idx + 1
+ENDFOREACH
+
+PRINT "Numbered " + STR(LINE_COUNT) + " lines."

@@ -1,0 +1,35 @@
+# Convert a CSV table into a formatted Markdown table using row/char movement & loops
+TOP
+FOREACH_LINE
+  TRIM_LINE
+  IF CUR_LINE = "" THEN
+    DELETE_LINE
+    CONTINUE
+  ENDIF
+
+  LINE_START
+  INSERT "| "
+  REPLACE_LINE ",", " | "
+  LINE_END
+  INSERT " |"
+ENDFOREACH
+
+# Insert Markdown header separator below row 1
+GOTO 1, 1
+SET pipes = 0
+WHILE NOT AT_EOL DO
+  IF CUR_CHAR = "|" THEN
+    SET pipes = pipes + 1
+  ENDIF
+  MOVE_RIGHT 1
+ENDWHILE
+
+IF pipes > 1 THEN
+  INSERT_LINE "|"
+  LINE_END
+  FOR c = 1 TO pipes - 1 DO
+    INSERT " --- |"
+  ENDFOR
+ENDIF
+
+PRINT "Converted " + STR(LINE_COUNT - 2) + " CSV data rows to Markdown."

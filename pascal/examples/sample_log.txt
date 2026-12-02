@@ -1,0 +1,8 @@
+[INFO]  2026-12-01  Booting service worker
+[DEBUG]  2026-12-01  Cache warm-up started
+
+[WARN]   2026-12-01  Pool latency at 120ms
+[ERROR]  2026-12-01  Connection refused on port 5432
+[DEBUG]  2026-12-01  Retrying socket handshake
+[ERROR]  2026-12-01  Max retries exceeded
+[INFO]   2026-12-01  Fallback replica promoted
