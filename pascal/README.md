@@ -9,6 +9,7 @@ A complete interpreter and CLI tool written in FreePascal (`{$mode objfpc}{$H+}`
 - `uLexer.pas` — Tokenizer with string escape sequences and line/column diagnostics
 - `uParser.pas` — Recursive-descent AST parser
 - `uInterpreter.pas` — AST evaluator with `IF/ELSEIF/ELSE`, `WHILE`, `FOR`, `REPEAT`, `FOREACH_LINE`, `BREAK`, `CONTINUE`
+- `SynHighlighterTextScript.pas` — Lazarus 5.0 `TSynCustomHighlighter` syntax highlighter for SynEdit
 - `LANGUAGE_DOCS.md` — Complete language reference manual
 - `Makefile` — Build and test automation
 

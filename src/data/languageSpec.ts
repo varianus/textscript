@@ -11,8 +11,10 @@ import uASTPas from '../../pascal/uAST.pas?raw';
 import uLexerPas from '../../pascal/uLexer.pas?raw';
 import uParserPas from '../../pascal/uParser.pas?raw';
 import uInterpreterPas from '../../pascal/uInterpreter.pas?raw';
+import synHighlighterPas from '../../pascal/SynHighlighterTextScript.pas?raw';
 import makefileRaw from '../../pascal/Makefile?raw';
 import languageDocsRaw from '../../pascal/LANGUAGE_DOCS.md?raw';
+import licenseRaw from '../../LICENSE?raw';
 
 export interface ScriptPreset {
   id: string;
@@ -130,6 +132,13 @@ export const PASCAL_SOURCE_FILES: PascalSourceFile[] = [
     content: uInterpreterPas,
   },
   {
+    id: 'synedit',
+    filename: 'SynHighlighterTextScript.pas',
+    role: 'Lazarus 5.0 SynEdit syntax highlighter (TSynCustomHighlighter)',
+    lines: synHighlighterPas.split('\n').length,
+    content: synHighlighterPas,
+  },
+  {
     id: 'makefile',
     filename: 'Makefile',
     role: 'FreePascal build rules and automated example test runner',
@@ -142,6 +151,13 @@ export const PASCAL_SOURCE_FILES: PascalSourceFile[] = [
     role: 'Full Markdown reference manual bundled with the FreePascal source',
     lines: languageDocsRaw.split('\n').length,
     content: languageDocsRaw,
+  },
+  {
+    id: 'license',
+    filename: 'LICENSE',
+    role: 'MIT License governing the TextScript source and documentation',
+    lines: licenseRaw.split('\n').length,
+    content: licenseRaw,
   },
 ];
 
