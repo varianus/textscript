@@ -16,39 +16,40 @@ function Tokenize(const Source: string): TTokenArray;
 implementation
 
 function KeywordOrIdent(const WordStr: string): TTokenKind;
-var
-  U: string;
 begin
-  U := UpperCase(WordStr);
-  if U = 'SET' then Result := tkKwSet
-  else if U = 'LET' then Result := tkKwLet
-  else if U = 'IF' then Result := tkKwIf
-  else if U = 'THEN' then Result := tkKwThen
-  else if (U = 'ELSEIF') or (U = 'ELIF') then Result := tkKwElseIf
-  else if U = 'ELSE' then Result := tkKwElse
-  else if U = 'ENDIF' then Result := tkKwEndIf
-  else if U = 'WHILE' then Result := tkKwWhile
-  else if U = 'DO' then Result := tkKwDo
-  else if U = 'ENDWHILE' then Result := tkKwEndWhile
-  else if U = 'FOR' then Result := tkKwFor
-  else if U = 'TO' then Result := tkKwTo
-  else if U = 'STEP' then Result := tkKwStep
-  else if U = 'ENDFOR' then Result := tkKwEndFor
-  else if U = 'REPEAT' then Result := tkKwRepeat
-  else if U = 'TIMES' then Result := tkKwTimes
-  else if U = 'ENDREPEAT' then Result := tkKwEndRepeat
-  else if U = 'FOREACH_LINE' then Result := tkKwForEachLine
-  else if U = 'ENDFOREACH' then Result := tkKwEndForEach
-  else if U = 'BREAK' then Result := tkKwBreak
-  else if U = 'CONTINUE' then Result := tkKwContinue
-  else if U = 'AND' then Result := tkKwAnd
-  else if U = 'OR' then Result := tkKwOr
-  else if U = 'NOT' then Result := tkKwNot
-  else if U = 'MOD' then Result := tkKwMod
-  else if U = 'TRUE' then Result := tkKwTrue
-  else if U = 'FALSE' then Result := tkKwFalse
-  else if U = 'PRINT' then Result := tkKwPrint
-  else Result := tkIdent;
+  case UpperCase(WordStr) of
+    'SET':          Result := tkKwSet;
+    'LET':          Result := tkKwLet;
+    'IF':           Result := tkKwIf;
+    'THEN':         Result := tkKwThen;
+    'ELSEIF',
+    'ELIF':         Result := tkKwElseIf;
+    'ELSE':         Result := tkKwElse;
+    'ENDIF':        Result := tkKwEndIf;
+    'WHILE':        Result := tkKwWhile;
+    'DO':           Result := tkKwDo;
+    'ENDWHILE':     Result := tkKwEndWhile;
+    'FOR':          Result := tkKwFor;
+    'TO':           Result := tkKwTo;
+    'STEP':         Result := tkKwStep;
+    'ENDFOR':       Result := tkKwEndFor;
+    'REPEAT':       Result := tkKwRepeat;
+    'TIMES':        Result := tkKwTimes;
+    'ENDREPEAT':    Result := tkKwEndRepeat;
+    'FOREACH_LINE': Result := tkKwForEachLine;
+    'ENDFOREACH':   Result := tkKwEndForEach;
+    'BREAK':        Result := tkKwBreak;
+    'CONTINUE':     Result := tkKwContinue;
+    'AND':          Result := tkKwAnd;
+    'OR':           Result := tkKwOr;
+    'NOT':          Result := tkKwNot;
+    'MOD':          Result := tkKwMod;
+    'TRUE':         Result := tkKwTrue;
+    'FALSE':        Result := tkKwFalse;
+    'PRINT':        Result := tkKwPrint;
+  else
+    Result := tkIdent;
+  end;
 end;
 
 function Tokenize(const Source: string): TTokenArray;

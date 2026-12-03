@@ -19,9 +19,8 @@ type
     function Match(Kind: TTokenKind): Boolean;
     procedure Expect(Kind: TTokenKind; const Msg: string);
     procedure SkipNewlines;
-    function IsAtBlockEnd(const StopKinds: array of TTokenKind): Boolean;
 
-    function ParseBlock(const StopKinds: array of TTokenKind): TStmtArray;
+    function ParseBlock(StopKinds: TTokenSet): TStmtArray;
     function ParseStatement: TStmt;
     function ParseSet: TStmt;
     function ParseIf: TStmt;
@@ -47,6 +46,17 @@ type
   end;
 
 implementation
+
+const
+  StatementStops: TTokenSet = [
+    tkNewline, tkEOF, tkKwEndIf, tkKwElseIf, tkKwElse,
+    tkKwEndWhile, tkKwEndFor, tkKwEndRepeat, tkKwEndForEach
+  ];
+  EqualityTokens: TTokenSet = [tkAssign, tkEq, tkNeq];
+  ComparisonTokens: TTokenSet = [tkLt, tkLte, tkGt, tkGte];
+  TermTokens: TTokenSet = [tkPlus, tkMinus];
+  FactorTokens: TTokenSet = [tkStar, tkSlash, tkKwMod];
+  UnaryTokens: TTokenSet = [tkMinus, tkKwNot];
 
 constructor TParser.Create(const Tokens: TTokenArray);
 begin
@@ -100,46 +110,28 @@ begin
     Advance;
 end;
 
-function TParser.IsAtBlockEnd(const StopKinds: array of TTokenKind): Boolean;
-var
-  K: TTokenKind;
-  I: Integer;
-begin
-  K := Peek.Kind;
-  if K = tkEOF then
-  begin
-    Result := True;
-    Exit;
-  end;
-  for I := 0 to High(StopKinds) do
-    if K = StopKinds[I] then
-    begin
-      Result := True;
-      Exit;
-    end;
-  Result := False;
-end;
-
 function TParser.ParseProgram: TStmtArray;
 begin
   Result := ParseBlock([tkEOF]);
 end;
 
-function TParser.ParseBlock(const StopKinds: array of TTokenKind): TStmtArray;
+function TParser.ParseBlock(StopKinds: TTokenSet): TStmtArray;
 var
   Count: Integer;
   S: TStmt;
+  EffectiveStops: TTokenSet;
 begin
   Result := nil;
   Count := 0;
+  EffectiveStops := StopKinds + [tkEOF];
   SkipNewlines;
-  while not IsAtBlockEnd(StopKinds) do
+  while not (Peek.Kind in EffectiveStops) do
   begin
     S := ParseStatement;
     SetLength(Result, Count + 1);
     Result[Count] := S;
     Inc(Count);
-    if (Peek.Kind <> tkEOF) and not IsAtBlockEnd(StopKinds) then
+    if not (Peek.Kind in EffectiveStops) then
     begin
       if Peek.Kind = tkNewline then
         SkipNewlines
@@ -326,25 +318,63 @@ end;
 function TParser.ParseCommand: TStmt;
 var
   CmdTok: TToken;
-  ArgCount: Integer;
+  CmdKind: TCommandKind;
+  ArgCount, MinArgs, MaxArgs: Integer;
 begin
   CmdTok := Advance;
+  CmdKind := LookupCommand(CmdTok.Lexeme);
+  if not (CmdKind in ValidCommands) then
+    raise EParserError.CreateFmt('Unknown command "%s" at line %d, col %d',
+      [CmdTok.Lexeme, CmdTok.Line, CmdTok.Col]);
+
   Result := TStmt.Create;
   Result.Kind := skCommand;
+  Result.CommandKind := CmdKind;
   Result.Line := CmdTok.Line;
   Result.Col := CmdTok.Col;
   Result.Name := UpperCase(CmdTok.Lexeme);
   ArgCount := 0;
 
-  // Check if there are arguments before newline/EOF/block-end
-  if not (Peek.Kind in [tkNewline, tkEOF, tkKwEndIf, tkKwElseIf, tkKwElse,
-    tkKwEndWhile, tkKwEndFor, tkKwEndRepeat, tkKwEndForEach]) then
+  if not (Peek.Kind in StatementStops) then
   begin
     repeat
       SetLength(Result.Args, ArgCount + 1);
       Result.Args[ArgCount] := ParseExpression;
       Inc(ArgCount);
     until not Match(tkComma);
+  end;
+
+  if CmdKind in ZeroArgCommands then
+  begin
+    MinArgs := 0;
+    MaxArgs := 0;
+  end
+  else if CmdKind in OneOptIntCommands then
+  begin
+    MinArgs := 0;
+    MaxArgs := 1;
+  end
+  else if CmdKind in OneArgCommands then
+  begin
+    MinArgs := 1;
+    MaxArgs := 1;
+  end
+  else if CmdKind in TwoArgCommands then
+  begin
+    MinArgs := 2;
+    MaxArgs := 2;
+  end
+  else
+  begin
+    MinArgs := 0;
+    MaxArgs := 0;
+  end;
+
+  if (ArgCount < MinArgs) or (ArgCount > MaxArgs) then
+  begin
+    Result.Free;
+    raise EParserError.CreateFmt('Command %s expects %d..%d argument(s), got %d at line %d, col %d',
+      [UpperCase(CmdTok.Lexeme), MinArgs, MaxArgs, ArgCount, CmdTok.Line, CmdTok.Col]);
   end;
 end;
 
@@ -366,7 +396,7 @@ begin
     Node.Kind := ekBinary;
     Node.Line := OpTok.Line;
     Node.Col := OpTok.Col;
-    Node.Op := 'OR';
+    Node.BinOp := bopOr;
     Node.Left := Result;
     Node.Right := ParseAnd;
     Result := Node;
@@ -386,7 +416,7 @@ begin
     Node.Kind := ekBinary;
     Node.Line := OpTok.Line;
     Node.Col := OpTok.Col;
-    Node.Op := 'AND';
+    Node.BinOp := bopAnd;
     Node.Left := Result;
     Node.Right := ParseEquality;
     Result := Node;
@@ -399,7 +429,7 @@ var
   Node: TExpr;
 begin
   Result := ParseComparison;
-  while Peek.Kind in [tkAssign, tkEq, tkNeq] do
+  while Peek.Kind in EqualityTokens do
   begin
     OpTok := Advance;
     Node := TExpr.Create;
@@ -407,9 +437,9 @@ begin
     Node.Line := OpTok.Line;
     Node.Col := OpTok.Col;
     if OpTok.Kind = tkNeq then
-      Node.Op := '!='
+      Node.BinOp := bopNeq
     else
-      Node.Op := '=';
+      Node.BinOp := bopEq;
     Node.Left := Result;
     Node.Right := ParseComparison;
     Result := Node;
@@ -422,14 +452,19 @@ var
   Node: TExpr;
 begin
   Result := ParseTerm;
-  while Peek.Kind in [tkLt, tkLte, tkGt, tkGte] do
+  while Peek.Kind in ComparisonTokens do
   begin
     OpTok := Advance;
     Node := TExpr.Create;
     Node.Kind := ekBinary;
     Node.Line := OpTok.Line;
     Node.Col := OpTok.Col;
-    Node.Op := OpTok.Lexeme;
+    case OpTok.Kind of
+      tkLt:  Node.BinOp := bopLt;
+      tkLte: Node.BinOp := bopLte;
+      tkGt:  Node.BinOp := bopGt;
+      tkGte: Node.BinOp := bopGte;
+    end;
     Node.Left := Result;
     Node.Right := ParseTerm;
     Result := Node;
@@ -442,14 +477,17 @@ var
   Node: TExpr;
 begin
   Result := ParseFactor;
-  while Peek.Kind in [tkPlus, tkMinus] do
+  while Peek.Kind in TermTokens do
   begin
     OpTok := Advance;
     Node := TExpr.Create;
     Node.Kind := ekBinary;
     Node.Line := OpTok.Line;
     Node.Col := OpTok.Col;
-    Node.Op := OpTok.Lexeme;
+    if OpTok.Kind = tkPlus then
+      Node.BinOp := bopAdd
+    else
+      Node.BinOp := bopSub;
     Node.Left := Result;
     Node.Right := ParseFactor;
     Result := Node;
@@ -462,17 +500,18 @@ var
   Node: TExpr;
 begin
   Result := ParseUnary;
-  while Peek.Kind in [tkStar, tkSlash, tkKwMod] do
+  while Peek.Kind in FactorTokens do
   begin
     OpTok := Advance;
     Node := TExpr.Create;
     Node.Kind := ekBinary;
     Node.Line := OpTok.Line;
     Node.Col := OpTok.Col;
-    if OpTok.Kind = tkKwMod then
-      Node.Op := 'MOD'
-    else
-      Node.Op := OpTok.Lexeme;
+    case OpTok.Kind of
+      tkStar:  Node.BinOp := bopMul;
+      tkSlash: Node.BinOp := bopDiv;
+      tkKwMod: Node.BinOp := bopMod;
+    end;
     Node.Left := Result;
     Node.Right := ParseUnary;
     Result := Node;
@@ -483,7 +522,7 @@ function TParser.ParseUnary: TExpr;
 var
   OpTok: TToken;
 begin
-  if Peek.Kind in [tkMinus, tkKwNot] then
+  if Peek.Kind in UnaryTokens then
   begin
     OpTok := Advance;
     Result := TExpr.Create;
@@ -491,9 +530,9 @@ begin
     Result.Line := OpTok.Line;
     Result.Col := OpTok.Col;
     if OpTok.Kind = tkKwNot then
-      Result.Op := 'NOT'
+      Result.UnaryOp := uopNot
     else
-      Result.Op := '-';
+      Result.UnaryOp := uopNeg;
     Result.Left := ParseUnary;
   end
   else
@@ -504,6 +543,7 @@ function TParser.ParsePrimary: TExpr;
 var
   T: TToken;
   ArgCount: Integer;
+  FnKind: TBuiltinFuncKind;
 begin
   T := Peek;
   case T.Kind of
@@ -554,11 +594,15 @@ begin
         Advance;
         if Match(tkLParen) then
         begin
+          FnKind := LookupBuiltinFunc(T.Lexeme);
+          if FnKind = bfUnknown then
+            raise EParserError.CreateFmt('Unknown function "%s" at line %d, col %d', [T.Lexeme, T.Line, T.Col]);
           Result := TExpr.Create;
           Result.Kind := ekCall;
           Result.Line := T.Line;
           Result.Col := T.Col;
           Result.Name := UpperCase(T.Lexeme);
+          Result.BuiltinFunc := FnKind;
           ArgCount := 0;
           if Peek.Kind <> tkRParen then
           begin
@@ -577,6 +621,7 @@ begin
           Result.Line := T.Line;
           Result.Col := T.Col;
           Result.Name := UpperCase(T.Lexeme);
+          Result.BuiltinVar := LookupBuiltinVar(T.Lexeme);
         end;
       end;
   else
