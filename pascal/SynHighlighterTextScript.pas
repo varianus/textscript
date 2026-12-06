@@ -279,7 +279,7 @@ begin
     // Built-in functions
     'LEN', 'UPPER', 'LOWER', 'TRIM', 'SUBSTR',
     'CONTAINS', 'STARTS_WITH', 'ENDS_WITH', 'POS',
-    'STR', 'INT', 'CHR', 'ORD', 'GET_LINE':
+    'STR', 'INT', 'CHR', 'UTF8_CHR', 'UCHR', 'ORD', 'GET_LINE':
       Result := tkBuiltinFunc;
   else
     Result := tkIdentifier;

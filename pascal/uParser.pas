@@ -556,7 +556,7 @@ begin
       Result.UnaryOp := uopNot
     else
       Result.UnaryOp := uopNeg;
-    Result.Left := ParseUnary;
+    Result.Left := ParseUnary();
   end
   else
     Result := ParsePrimary;

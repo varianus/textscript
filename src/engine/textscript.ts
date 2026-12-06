@@ -47,6 +47,28 @@ export const valueToBool = (v: ScriptValue): boolean => {
   return v.strVal !== '';
 };
 
+const parseCodePointValue = (v: ScriptValue): number | null => {
+  if (v.kind !== 'str') return valueToInt(v);
+  const s = v.strVal.trim();
+  if (s === '') return null;
+
+  let hexDigits: string | null = null;
+  if (/^u\+/i.test(s)) hexDigits = s.slice(2);
+  else if (/^0x/i.test(s)) hexDigits = s.slice(2);
+  else if (s.startsWith('$')) hexDigits = s.slice(1);
+
+  if (hexDigits !== null) {
+    if (!/^[0-9a-fA-F]+$/.test(hexDigits)) return null;
+    if (hexDigits.length > 8) return 0x110000;
+    const parsed = Number.parseInt(hexDigits, 16);
+    return Number.isSafeInteger(parsed) ? parsed : 0x110000;
+  }
+
+  if (!/^[+-]?\d+$/.test(s)) return null;
+  const parsed = Number.parseInt(s, 10);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+};
+
 const isWordChar = (c: string): boolean => /[A-Za-z0-9_]/.test(c);
 
 export class TextBuffer {
@@ -1378,6 +1400,23 @@ export function runTextScript(
         }
         return makeStr(String.fromCharCode(code));
       }
+      case 'UTF8_CHR':
+      case 'UCHR': {
+        arity(1, 1);
+        const argVal = evalExpr(e.args[0]);
+        const code = parseCodePointValue(argVal);
+        if (code === null) {
+          throw new Error(
+            `Runtime Error: Invalid UTF8_CHR code point "${valueToString(argVal)}" at line ${e.line}, col ${e.col}`
+          );
+        }
+        if (code < 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) {
+          throw new Error(
+            `Runtime Error: UTF8_CHR code point ${code} out of valid Unicode range [0..$10FFFF, excluding surrogates] at line ${e.line}, col ${e.col}`
+          );
+        }
+        return makeStr(String.fromCodePoint(code));
+      }
       case 'ORD': {
         arity(1, 1);
         const s = valueToString(evalExpr(e.args[0]));
@@ -1487,7 +1526,11 @@ export function runTextScript(
         requireArgs(cmd, args, 1, 1, s.line);
         const val = evalExpr(args[0]);
         if (val.kind === 'int') buffer.insertChar(String.fromCharCode(val.intVal & 0xff));
-        else buffer.insertChar(valueToString(val));
+        else {
+          const strVal = valueToString(val);
+          const cp = strVal.codePointAt(0);
+          if (cp !== undefined) buffer.insertText(String.fromCodePoint(cp));
+        }
         break;
       }
       case 'NEWLINE':

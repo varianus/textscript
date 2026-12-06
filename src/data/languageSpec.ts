@@ -237,8 +237,8 @@ export const DOC_COMMANDS: DocCommand[] = [
   {
     syntax: 'INSERT_CHAR charOrCode',
     category: 'Text & Char Editing',
-    description: 'Inserts a single character (first character of a string, or ASCII byte 0..255).',
-    example: 'INSERT_CHAR 64',
+    description: 'Inserts a single character (first character/UTF-8 sequence of a string, or ASCII byte 0..255).',
+    example: 'INSERT_CHAR UTF8_CHR("U+20AC")',
   },
   {
     syntax: 'NEWLINE',
@@ -352,5 +352,6 @@ export const BUILTIN_SYMBOLS = [
   { name: 'POS(sub, s)', type: 'Integer', desc: '1-based match index, or 0' },
   { name: 'STR(x) / INT(s)', type: 'Str / Int', desc: 'Type conversions' },
   { name: 'CHR(n) / ORD(s)', type: 'Str / Int', desc: 'ASCII byte conversions' },
+  { name: 'UTF8_CHR(cp)', type: 'String', desc: 'Encode Unicode code point (int or "U+..."/"0x..."/"$...") as UTF-8 character (alias: UCHR)' },
   { name: 'GET_LINE(n)', type: 'String', desc: 'Read arbitrary 1-based line' },
 ];

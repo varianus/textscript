@@ -28,7 +28,7 @@ unit uInterpreter;
 interface
 
 uses
-  SysUtils, Classes, StrUtils, uAST, uBuffer;
+  SysUtils, Classes, uAST, uBuffer;
 
 type
   ERuntimeError = class(Exception);
@@ -78,6 +78,103 @@ type
   end;
 
 implementation
+
+function ParseCodePointValue(const V: TScriptValue; out Code: Int64): Boolean;
+var
+  S, HexDigits: string;
+  I: Integer;
+begin
+  if V.Kind <> vkStr then
+  begin
+    Code := ValueToInt(V);
+    Result := True;
+    Exit;
+  end;
+
+  S := Trim(V.StrVal);
+  if S = '' then
+  begin
+    Result := False;
+    Exit;
+  end;
+
+  HexDigits := '';
+  if (Length(S) >= 3) and ((S[1] = 'u') or (S[1] = 'U')) and (S[2] = '+') then
+    HexDigits := Copy(S, 3, MaxInt)
+  else if (Length(S) >= 3) and (S[1] = '0') and ((S[2] = 'x') or (S[2] = 'X')) then
+    HexDigits := Copy(S, 3, MaxInt)
+  else if (Length(S) >= 2) and (S[1] = '$') then
+    HexDigits := Copy(S, 2, MaxInt)
+  else
+  begin
+    Result := TryStrToInt64(S, Code);
+    Exit;
+  end;
+
+  if HexDigits = '' then
+  begin
+    Result := False;
+    Exit;
+  end;
+
+  for I := 1 to Length(HexDigits) do
+    if not (HexDigits[I] in ['0'..'9', 'A'..'F', 'a'..'f']) then
+    begin
+      Result := False;
+      Exit;
+    end;
+
+  if Length(HexDigits) > 8 then
+  begin
+    Code := $110000;
+    Result := True;
+    Exit;
+  end;
+
+  Result := TryStrToInt64('$' + HexDigits, Code);
+end;
+
+function EncodeUTF8CodePoint(Code: Int64): string;
+begin
+  if Code <= $7F then
+    Result := Chr(Byte(Code))
+  else if Code <= $7FF then
+    Result := Chr(Byte($C0 or (Code shr 6))) +
+              Chr(Byte($80 or (Code and $3F)))
+  else if Code <= $FFFF then
+    Result := Chr(Byte($E0 or (Code shr 12))) +
+              Chr(Byte($80 or ((Code shr 6) and $3F))) +
+              Chr(Byte($80 or (Code and $3F)))
+  else
+    Result := Chr(Byte($F0 or (Code shr 18))) +
+              Chr(Byte($80 or ((Code shr 12) and $3F))) +
+              Chr(Byte($80 or ((Code shr 6) and $3F))) +
+              Chr(Byte($80 or (Code and $3F)));
+end;
+
+function FirstUTF8Char(const S: string): string;
+var
+  B: Byte;
+  CharLen: Integer;
+begin
+  if S = '' then
+  begin
+    Result := '';
+    Exit;
+  end;
+  B := Ord(S[1]);
+  if B < $80 then
+    CharLen := 1
+  else if (B and $E0) = $C0 then
+    CharLen := 2
+  else if (B and $F0) = $E0 then
+    CharLen := 3
+  else if (B and $F8) = $F0 then
+    CharLen := 4
+  else
+    CharLen := 1;
+  Result := Copy(S, 1, CharLen);
+end;
 
 constructor TInterpreter.Create(ABuffer: TTextBuffer);
 begin
@@ -291,6 +388,7 @@ function TInterpreter.EvalCall(E: TExpr): TScriptValue;
 var
   S, Sub: string;
   StartIdx, SubLen, Code: Int64;
+  ArgVal: TScriptValue;
 
   procedure CheckArity(ExpectedMin, ExpectedMax: Integer);
   begin
@@ -382,6 +480,18 @@ begin
         if (Code < 0) or (Code > 255) then
           raise ERuntimeError.CreateFmt('CHR code %d out of range [0..255] at line %d, col %d', [Code, E.Line, E.Col]);
         Result := MakeStr(Chr(Byte(Code)));
+      end;
+    bfUtf8Chr:
+      begin
+        CheckArity(1, 1);
+        ArgVal := EvalExpr(E.Args[0]);
+        if not ParseCodePointValue(ArgVal, Code) then
+          raise ERuntimeError.CreateFmt('Invalid UTF8_CHR code point "%s" at line %d, col %d',
+            [ValueToString(ArgVal), E.Line, E.Col]);
+        if (Code < 0) or (Code > $10FFFF) or ((Code >= $D800) and (Code <= $DFFF)) then
+          raise ERuntimeError.CreateFmt('UTF8_CHR code point %d out of valid Unicode range [0..$10FFFF, excluding surrogates] at line %d, col %d',
+            [Code, E.Line, E.Col]);
+        Result := MakeStr(EncodeUTF8CodePoint(Code));
       end;
     bfOrd:
       begin
@@ -620,7 +730,7 @@ begin
         begin
           StrArg := ValueToString(Val);
           if StrArg <> '' then
-            FBuffer.InsertChar(StrArg[1]);
+            FBuffer.InsertText(FirstUTF8Char(StrArg));
         end;
       end;
     cmdNewline:

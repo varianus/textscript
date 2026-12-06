@@ -143,6 +143,7 @@ type
     bfStr,
     bfInt,
     bfChr,
+    bfUtf8Chr,
     bfOrd,
     bfGetLine
   );
@@ -358,6 +359,8 @@ begin
     'STR':         Result := bfStr;
     'INT':         Result := bfInt;
     'CHR':         Result := bfChr;
+    'UTF8_CHR',
+    'UCHR':        Result := bfUtf8Chr;
     'ORD':         Result := bfOrd;
     'GET_LINE':    Result := bfGetLine;
   else

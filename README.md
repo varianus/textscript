@@ -13,7 +13,7 @@
 - **1-Based Line & Column Buffer**: Navigate across the whole document (`TOP`, `BOTTOM`, `GOTO_LINE`, `GOTO_COL`, `GOTO`, `MOVE_UP`, `MOVE_DOWN`) or within the current line (`LINE_START`, `LINE_END`, `MOVE_LEFT`, `MOVE_RIGHT`, `NEXT_WORD`, `PREV_WORD`, `SKIP_WS`).
 - **Character & Line Editing**: Insert or delete text and individual characters (`INSERT`, `INSERT_CHAR`, `NEWLINE`, `INSERT_LINE`, `PREPEND_LINE`, `APPEND_LINE`, `DELETE_CHAR`, `DELETE`, `BACKSPACE`, `DELETE_LINE`, `CLEAR_LINE`, `TRIM_LINE`).
 - **Find & Replace**: Search forward/backward or within the current line (`FIND`, `FIND_NEXT`, `FIND_PREV`, `FIND_IN_LINE`, `REPLACE`, `REPLACE_ALL`, `REPLACE_LINE`) with cursor tracking via `FOUND`, `FOUND_END_COL`, and `REPLACED`.
-- **Control Flow & Variables**: `SET`/`LET` variables (`Int64`, `string`, `Boolean`), `IF/ELSEIF/ELSE/ENDIF`, `WHILE`, `FOR`, `REPEAT`, `FOREACH_LINE`, `BREAK`, `CONTINUE`, and built-in string/buffer functions (`LEN`, `UPPER`, `LOWER`, `TRIM`, `SUBSTR`, `CONTAINS`, `STARTS_WITH`, `ENDS_WITH`, `POS`, `STR`, `INT`, `CHR`, `ORD`, `GET_LINE`).
+- **Control Flow & Variables**: `SET`/`LET` variables (`Int64`, `string`, `Boolean`), `IF/ELSEIF/ELSE/ENDIF`, `WHILE`, `FOR`, `REPEAT`, `FOREACH_LINE`, `BREAK`, `CONTINUE`, and built-in string/buffer functions (`LEN`, `UPPER`, `LOWER`, `TRIM`, `SUBSTR`, `CONTAINS`, `STARTS_WITH`, `ENDS_WITH`, `POS`, `STR`, `INT`, `CHR`, `UTF8_CHR`/`UCHR`, `ORD`, `GET_LINE`).
 - **Lazarus IDE Support**: Drop-in `TSynTextScriptSyn` highlighter for `TSynEdit` in Lazarus 5.0+.
 
 ---

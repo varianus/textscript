@@ -76,6 +76,7 @@ SET total = count + 10
 | `STR(val)` | String | Converts any value to string |
 | `INT(val)` | Integer | Parses string/bool as integer |
 | `CHR(code)` | String | Single character for byte `0..255` |
+| `UTF8_CHR(cp)` / `UCHR(cp)` | String | Encodes Unicode code point (`0..$10FFFF`, excluding surrogates; integer or `"U+..."` / `"0x..."` / `"$..."`) as a UTF-8 character |
 | `ORD(s)` | Integer | ASCII byte code of first character |
 | `GET_LINE(n)` | String | Returns text of 1-based line `n` |
 
@@ -105,7 +106,7 @@ SET total = count + 10
 
 ### Text & Character Editing
 - `INSERT text` — Insert `text` at `(LINE, COL)` and advance cursor past it. Supports `\n` to split lines.
-- `INSERT_CHAR charOrCode` — Insert a single character (first char of string, or ASCII byte if integer).
+- `INSERT_CHAR charOrCode` — Insert a single character (first character / UTF-8 sequence of string, or ASCII byte if integer).
 - `NEWLINE` — Split current line at `(LINE, COL)` and move to `(LINE+1, 1)`.
 - `INSERT_LINE text` — Insert a new line directly below the current line and move to it.
 - `PREPEND_LINE text` — Insert a new line directly above the current line and move to it.
