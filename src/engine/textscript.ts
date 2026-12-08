@@ -1609,11 +1609,18 @@ export function runTextScript(
     return 'none';
   };
 
-  const execStmt = (s: StmtNode): FlowSignal => {
+  const stepTick = (line: number, context?: string) => {
     steps += 1;
-    if (steps > maxSteps) {
-      throw new Error(`Runtime Error: Execution step limit (${maxSteps}) exceeded at line ${s.line}`);
+    if (maxSteps >= 0 && steps > maxSteps) {
+      if (context) {
+        throw new Error(`Runtime Error: Execution step limit (${maxSteps}) exceeded in ${context} at line ${line}`);
+      }
+      throw new Error(`Runtime Error: Execution step limit (${maxSteps}) exceeded at line ${line}`);
     }
+  };
+
+  const execStmt = (s: StmtNode): FlowSignal => {
+    stepTick(s.line);
     const entryStep = steps;
     const label =
       s.kind === 'command'
@@ -1653,10 +1660,7 @@ export function runTextScript(
       while (valueToBool(evalExpr(s.cond))) {
         const sig = execBlock(s.body);
         if (sig === 'break') break;
-        steps += 1;
-        if (steps > maxSteps) {
-          throw new Error(`Runtime Error: Execution step limit (${maxSteps}) exceeded in WHILE loop at line ${s.line}`);
-        }
+        stepTick(s.line, 'WHILE loop');
       }
     } else if (s.kind === 'for') {
       const startV = valueToInt(evalExpr(s.startExpr));
@@ -1669,20 +1673,14 @@ export function runTextScript(
         const sig = execBlock(s.body);
         if (sig === 'break') break;
         curV += stepV;
-        steps += 1;
-        if (steps > maxSteps) {
-          throw new Error(`Runtime Error: Execution step limit (${maxSteps}) exceeded in FOR loop at line ${s.line}`);
-        }
+        stepTick(s.line, 'FOR loop');
       }
     } else if (s.kind === 'repeat') {
       const count = valueToInt(evalExpr(s.countExpr));
       for (let i = 1; i <= count; i++) {
         const sig = execBlock(s.body);
         if (sig === 'break') break;
-        steps += 1;
-        if (steps > maxSteps) {
-          throw new Error(`Runtime Error: Execution step limit (${maxSteps}) exceeded in REPEAT loop at line ${s.line}`);
-        }
+        stepTick(s.line, 'REPEAT loop');
       }
     } else if (s.kind === 'foreach_line') {
       let lineIdx = 1;
@@ -1693,10 +1691,7 @@ export function runTextScript(
         if (sig === 'break') break;
         const delta = buffer.lineCount() - before;
         lineIdx = Math.max(1, lineIdx + 1 + delta);
-        steps += 1;
-        if (steps > maxSteps) {
-          throw new Error(`Runtime Error: Execution step limit (${maxSteps}) exceeded in FOREACH_LINE loop at line ${s.line}`);
-        }
+        stepTick(s.line, 'FOREACH_LINE loop');
       }
     }
 

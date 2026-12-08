@@ -77,7 +77,7 @@ textscript [options] -e "<inline-script>" <input-file>
 | `-e, --exec <script>` | Execute an inline TextScript snippet instead of a script file |
 | `--dry-run` | Run the script without writing output text |
 | `--trace` | Log executed statements and cursor state to `stderr` |
-| `--max-steps <n>` | Set loop/step execution limit (default: `1000000`) |
+| `--max-steps <n>` | Set loop/step execution limit (`-1` for no limit; default: `1000000`) |
 | `-v, --version` | Print version and exit |
 | `-h, --help` | Show CLI help and exit |
 

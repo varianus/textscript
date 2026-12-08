@@ -46,7 +46,7 @@ begin
   WriteLn('  -e, --exec <script>   Execute inline TextScript instead of loading a file');
   WriteLn('  --dry-run             Run script without writing output text');
   WriteLn('  --trace               Log executed statements and cursor state to stderr');
-  WriteLn('  --max-steps <n>       Set loop step limit (default: 1000000)');
+  WriteLn('  --max-steps <n>       Set loop step limit (-1 for no limit; default: 1000000)');
   WriteLn('  -v, --version         Print version and exit');
   WriteLn('  -h, --help            Show this help message and exit');
 end;
@@ -137,7 +137,11 @@ begin
         WriteLn(StdErr, 'Error: --max-steps requires an integer argument.');
         Halt(1);
       end;
-      MaxStepsLimit := StrToInt64Def(ParamStr(I), 1000000);
+      if (not TryStrToInt64(ParamStr(I), MaxStepsLimit)) or (MaxStepsLimit < -1) then
+      begin
+        WriteLn(StdErr, 'Error: --max-steps requires an integer >= -1 (use -1 for no limit).');
+        Halt(1);
+      end;
     end
     else if (Length(Arg) > 0) and (Arg[1] = '-') then
     begin

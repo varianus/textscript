@@ -7,7 +7,7 @@ const CLI_FLAGS = [
   { flag: '-e, --exec <script>', desc: 'Execute an inline TextScript string directly from the command line.' },
   { flag: '--dry-run', desc: 'Execute script and emit PRINT / error diagnostics without writing output.' },
   { flag: '--trace', desc: 'Log every executed statement, script line, and buffer cursor (L:C) to stderr.' },
-  { flag: '--max-steps <n>', desc: 'Override infinite-loop guard limit (default: 1,000,000 steps).' },
+  { flag: '--max-steps <n>', desc: 'Override infinite-loop guard limit (-1 for no limit; default: 1,000,000 steps).' },
   { flag: '-v, --version', desc: 'Print version string and exit with code 0.' },
   { flag: '-h, --help', desc: 'Display CLI usage summary and exit with code 0.' },
 ];
