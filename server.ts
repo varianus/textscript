@@ -91,7 +91,7 @@ function collectPascalFiles(dir: string, baseDir: string, prefix = 'pascal'): Ar
       results.push(...collectPascalFiles(fullPath, baseDir, `${prefix}/${entry.name}`));
     } else if (entry.isFile()) {
       const ext = path.extname(entry.name).toLowerCase();
-      if (['.pas', '.tsl', '.txt', '.csv', '.md', ''].includes(ext) || entry.name === 'Makefile') {
+      if (['.pas', '.tsl', '.txt', '.csv', '.md'].includes(ext) || entry.name === 'Makefile') {
         results.push({
           repoPath: `${prefix}/${entry.name}`,
           content: fs.readFileSync(fullPath, 'utf8'),
