@@ -77,6 +77,7 @@ var
   Buf: TTextBuffer;
   Interp: TInterpreter;
   J: Integer;
+  ExitStatus: Integer;
 
 begin
   InPlace := False;
@@ -193,6 +194,7 @@ begin
   Interp := TInterpreter.Create(Buf);
   Parser := nil;
   ProgramAST := nil;
+  ExitStatus := 0;
 
   try
     try
@@ -221,29 +223,30 @@ begin
       on E: ELexerError do
       begin
         WriteLn(StdErr, 'Lexer Error: ', E.Message);
-        Halt(3);
+        ExitStatus := 3;
       end;
       on E: EParserError do
       begin
         WriteLn(StdErr, 'Syntax Error: ', E.Message);
-        Halt(4);
+        ExitStatus := 4;
       end;
       on E: ERuntimeError do
       begin
         WriteLn(StdErr, 'Runtime Error: ', E.Message);
-        Halt(5);
+        ExitStatus := 5;
       end;
       on E: Exception do
       begin
         WriteLn(StdErr, 'Error: ', E.Message);
-        Halt(1);
+        ExitStatus := 1;
       end;
     end;
   finally
-    for J := 0 to High(ProgramAST) do
-      ProgramAST[J].Free;
+    FreeStmtArray(ProgramAST);
     Parser.Free;
     Interp.Free;
     Buf.Free;
   end;
+  if ExitStatus <> 0 then
+    ExitCode := ExitStatus;
 end.
